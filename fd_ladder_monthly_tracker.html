@@ -1,0 +1,408 @@
+
+<h2 class="sr-only">FD Ladder Planner — design a fixed deposit ladder that pays out on the 1st of every month</h2>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:1.25rem 0;font-family:var(--font-sans)}
+.title{font-size:22px;font-weight:500;color:var(--color-text-primary)}
+.subtitle{font-size:13px;color:var(--color-text-secondary);margin-top:3px;margin-bottom:1.5rem}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:1.5rem}
+.metric{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px 14px}
+.metric-label{font-size:12px;color:var(--color-text-secondary);margin-bottom:4px}
+.metric-value{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.metric-sub{font-size:11px;color:var(--color-text-secondary);margin-top:2px}
+.tabs{display:flex;gap:2px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:3px;margin-bottom:1.25rem;width:fit-content}
+.tab{padding:6px 16px;font-size:13px;border:none;background:transparent;color:var(--color-text-secondary);border-radius:6px;cursor:pointer;font-family:var(--font-sans)}
+.tab.active{background:var(--color-background-primary);color:var(--color-text-primary);font-weight:500;border:0.5px solid var(--color-border-tertiary)}
+.panel{display:none}.panel.active{display:block}
+.section-title{font-size:12px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem}
+.add-form{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1.25rem}
+.form-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:end}
+.field label{font-size:12px;color:var(--color-text-secondary);display:block;margin-bottom:5px}
+.field input,.field select{width:100%;padding:6px 10px;font-size:13px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);height:36px}
+.btn{height:36px;padding:0 14px;font-size:13px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;font-family:var(--font-sans)}
+.btn:hover{background:var(--color-background-secondary)}
+.btn-primary{background:#1D9E75;color:#fff;border-color:#0F6E56}.btn-primary:hover{background:#0F6E56}
+.fd-table{width:100%;border-collapse:collapse}
+.fd-table th{font-size:11px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:0.5px solid var(--color-border-tertiary);text-align:left;white-space:nowrap}
+.fd-table td{font-size:13px;padding:9px 10px;border-bottom:0.5px solid var(--color-border-tertiary);vertical-align:middle;color:var(--color-text-primary)}
+.fd-table tr:last-child td{border-bottom:none}
+.fd-table tr:hover td{background:var(--color-background-secondary)}
+.badge{display:inline-flex;align-items:center;font-size:11px;padding:3px 8px;border-radius:100px;font-weight:500}
+.badge-active{background:#E1F5EE;color:#0F6E56}
+.badge-matured{background:#FAEEDA;color:#854F0B}
+.badge-upcoming{background:#E6F1FB;color:#185FA5}
+.badge-gap{background:#FCEBEB;color:#A32D2D}
+.badge-covered{background:#E1F5EE;color:#0F6E56}
+.badge-multi{background:#EEEDFE;color:#3C3489}
+.cal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cal-cell{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:12px;min-height:90px;position:relative;cursor:default}
+.cal-cell.gap{border-color:#F09595;background:#FCEBEB}
+.cal-cell.covered{border-color:#5DCAA5;background:#E1F5EE}
+.cal-cell.multi{border-color:#AFA9EC;background:#EEEDFE}
+.cal-cell.past{opacity:.5}
+.cal-month{font-size:12px;font-weight:500;margin-bottom:6px}
+.cal-cell.gap .cal-month{color:#A32D2D}
+.cal-cell.covered .cal-month{color:#0F6E56}
+.cal-cell.multi .cal-month{color:#3C3489}
+.cal-fd-tag{font-size:11px;padding:2px 7px;border-radius:4px;margin:2px 2px 0 0;display:inline-block}
+.cal-fd-tag.covered-tag{background:#9FE1CB;color:#085041}
+.cal-fd-tag.multi-tag{background:#CECBF6;color:#26215C}
+.cal-gap-hint{font-size:11px;color:#A32D2D;margin-top:6px}
+.cal-amount{font-size:13px;font-weight:500;margin-top:4px}
+.cal-cell.gap .cal-amount{color:#A32D2D}
+.cal-cell.covered .cal-amount{color:#0F6E56}
+.cal-cell.multi .cal-amount{color:#3C3489}
+.suggest-card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:.75rem;display:flex;align-items:center;gap:16px;justify-content:space-between}
+.suggest-card.gap-card{border-color:#F09595;background:#FCEBEB}
+.sug-left{flex:1}
+.sug-month{font-size:14px;font-weight:500;color:#A32D2D}
+.sug-detail{font-size:12px;color:var(--color-text-secondary);margin-top:3px}
+.sug-rec{font-size:12px;background:#fff;border:0.5px solid #F09595;border-radius:var(--border-radius-md);padding:8px 12px;color:var(--color-text-primary);margin-top:8px;line-height:1.6}
+.btn-fill{height:32px;padding:0 12px;font-size:12px;border-radius:var(--border-radius-md);border:0.5px solid #F09595;background:#fff;color:#A32D2D;cursor:pointer;white-space:nowrap;font-family:var(--font-sans)}
+.btn-fill:hover{background:#FCEBEB}
+.btn-del{background:none;border:none;cursor:pointer;color:var(--color-text-secondary);padding:4px;border-radius:4px;display:inline-flex;align-items:center}
+.btn-del:hover{color:#E24B4A;background:#FCEBEB}
+.progress-bar{height:5px;border-radius:3px;background:var(--color-background-secondary);overflow:hidden;width:70px}
+.progress-fill{height:100%;border-radius:3px}
+.tl-outer{overflow-x:auto}
+.tl-label{font-size:12px;color:var(--color-text-secondary);min-width:90px;text-align:right;flex-shrink:0}
+.tl-bar{height:16px;position:absolute;top:2px;border-radius:3px;cursor:pointer;transition:opacity .15s}
+.tl-bar:hover{opacity:.75}
+.tl-row{display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.tl-row:last-child{border-bottom:none}
+.tl-bar-wrap{flex:1;position:relative;height:20px}
+.tl-val{font-size:11px;color:var(--color-text-secondary);min-width:72px;text-align:right;flex-shrink:0}
+.today-line{position:absolute;top:-3px;width:1.5px;height:26px;background:#E24B4A;z-index:5;border-radius:1px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200;display:flex;align-items:center;justify-content:center}
+.modal{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:1.5rem;width:380px;max-width:90vw}
+.modal-title{font-size:16px;font-weight:500;margin-bottom:1rem}
+.modal-field{margin-bottom:.75rem}
+.modal-field label{font-size:12px;color:var(--color-text-secondary);display:block;margin-bottom:4px}
+.modal-field input,.modal-field select{width:100%;padding:6px 10px;font-size:13px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);height:36px}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem}
+.empty{text-align:center;padding:2.5rem;color:var(--color-text-secondary);font-size:13px}
+.payout-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.payout-row:last-child{border-bottom:none}
+.info-pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px;border-radius:100px;background:var(--color-background-info);color:var(--color-text-info);margin-bottom:1rem}
+</style>
+
+<div class="wrap">
+  <div class="title">FD Ladder Planner</div>
+  <div class="subtitle">Build a ladder so a fixed deposit matures on the 1st of every month</div>
+
+  <div class="metrics">
+    <div class="metric"><div class="metric-label">Total invested</div><div class="metric-value" id="m-inv">₹0</div></div>
+    <div class="metric"><div class="metric-label">Total interest</div><div class="metric-value" id="m-int">₹0</div><div class="metric-sub" id="m-int-sub"></div></div>
+    <div class="metric"><div class="metric-label">Monthly coverage</div><div class="metric-value" id="m-cov">0/0</div><div class="metric-sub" id="m-cov-sub" style="color:#A32D2D"></div></div>
+    <div class="metric"><div class="metric-label">Next payout</div><div class="metric-value" id="m-next" style="font-size:15px">—</div><div class="metric-sub" id="m-next-sub"></div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('calendar')"><i class="ti ti-calendar" aria-hidden="true" style="font-size:14px;vertical-align:-1px;margin-right:4px"></i>Monthly calendar</button>
+    <button class="tab" onclick="switchTab('fds')"><i class="ti ti-building-bank" aria-hidden="true" style="font-size:14px;vertical-align:-1px;margin-right:4px"></i>All FDs</button>
+    <button class="tab" onclick="switchTab('gaps')"><i class="ti ti-alert-triangle" aria-hidden="true" style="font-size:14px;vertical-align:-1px;margin-right:4px"></i>Gap filler</button>
+    <button class="tab" onclick="switchTab('timeline')"><i class="ti ti-timeline" aria-hidden="true" style="font-size:14px;vertical-align:-1px;margin-right:4px"></i>Timeline</button>
+  </div>
+
+  <!-- Calendar tab -->
+  <div class="panel active" id="panel-calendar">
+    <div class="add-form">
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:.75rem;font-weight:500;text-transform:uppercase;letter-spacing:.04em">Add FD (maturity on 1st)</div>
+      <div class="form-grid">
+        <div class="field"><label>Bank / Label</label><input id="f-label" placeholder="e.g. HDFC FD – Jan" /></div>
+        <div class="field"><label>Principal (₹)</label><input id="f-principal" type="number" placeholder="100000" /></div>
+        <div class="field"><label>Rate (% p.a.)</label><input id="f-rate" type="number" placeholder="7.5" step="0.01" /></div>
+        <div class="field"><label>Start date</label><input id="f-start" type="date" /></div>
+        <div class="field"><label>Maturity month</label><input id="f-matmonth" type="month" title="FD will mature on 1st of this month" /></div>
+        <button class="btn btn-primary" onclick="addFD()"><i class="ti ti-plus" aria-hidden="true"></i> Add</button>
+      </div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:8px"><i class="ti ti-info-circle" style="font-size:13px;vertical-align:-2px" aria-hidden="true"></i> Maturity date is automatically set to the 1st of your chosen month.</div>
+    </div>
+    <div class="section-title">12-month payout calendar</div>
+    <div class="cal-grid" id="cal-grid"></div>
+  </div>
+
+  <!-- FDs tab -->
+  <div class="panel" id="panel-fds">
+    <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden">
+      <table class="fd-table">
+        <thead><tr>
+          <th>Label</th><th>Principal</th><th>Rate</th><th>Start</th><th>Matures on</th><th>Duration</th><th>Interest</th><th>Payout</th><th>Status</th><th>Progress</th><th></th>
+        </tr></thead>
+        <tbody id="fd-body"><tr><td colspan="11" class="empty">No FDs yet. Add one in the calendar tab.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Gap filler tab -->
+  <div class="panel" id="panel-gaps">
+    <div class="info-pill"><i class="ti ti-bulb" style="font-size:14px" aria-hidden="true"></i> Gaps below show months with no FD maturing. Click "Fill gap" to auto-populate the add form.</div>
+    <div id="gaps-list"></div>
+  </div>
+
+  <!-- Timeline tab -->
+  <div class="panel" id="panel-timeline">
+    <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem" class="tl-outer">
+      <div id="tl-header" style="margin-bottom:8px"></div>
+      <div id="tl-content"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-overlay" class="modal-overlay" style="display:none" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="modal-title">Fill gap for —</div>
+    <div class="modal-field"><label>Bank / Label</label><input id="m-label" /></div>
+    <div class="modal-field"><label>Principal (₹)</label><input id="m-principal" type="number" /></div>
+    <div class="modal-field"><label>Rate (% p.a.)</label><input id="m-rate" type="number" step="0.01" /></div>
+    <div class="modal-field"><label>Start date</label><input id="m-start" type="date" /></div>
+    <div style="font-size:12px;color:var(--color-text-secondary);padding:8px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md)" id="m-summary"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmFill()"><i class="ti ti-plus" aria-hidden="true"></i> Add FD</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY='fd_ladder_v2';
+let fds=[];
+let pendingGapMonth=null;
+
+const colors=['#1D9E75','#378ADD','#BA7517','#D4537E','#7F77DD','#D85A30','#639922','#6BBDC9','#E24B4A','#885EA6','#C07A3A','#4B8C5A'];
+
+function fmt(n){
+  if(Math.abs(n)>=10000000) return '₹'+(n/10000000).toFixed(2)+'Cr';
+  if(Math.abs(n)>=100000) return '₹'+(n/100000).toFixed(2)+'L';
+  return '₹'+Math.round(n).toLocaleString('en-IN');
+}
+function fmtD(d){return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});}
+function fmtMY(y,m){return new Date(y,m,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'});}
+function calcI(p,r,s,e){const days=(new Date(e)-new Date(s))/86400000;return p*(r/100)*(days/365);}
+function status(s,e){const n=new Date(),sd=new Date(s),ed=new Date(e);if(n<sd)return'upcoming';if(n>ed)return'matured';return'active';}
+function progress(s,e){const n=new Date(),sd=new Date(s),ed=new Date(e);if(n<=sd)return 0;if(n>=ed)return 100;return Math.round((n-sd)/(ed-sd)*100);}
+function dur(s,e){const d=Math.round((new Date(e)-new Date(s))/86400000);if(d>=365){const y=Math.floor(d/365),m=Math.round((d%365)/30);return m?`${y}y ${m}m`:`${y}y`;}if(d>=30)return Math.round(d/30)+'m';return d+'d';}
+
+async function load(){
+  try{const r=await window.storage.get(STORAGE_KEY);if(r)fds=JSON.parse(r.value);}catch(e){}
+  render();
+}
+async function save(){try{await window.storage.set(STORAGE_KEY,JSON.stringify(fds));}catch(e){}}
+
+function switchTab(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  event.target.closest('.tab').classList.add('active');
+}
+
+function addFD(){
+  const label=document.getElementById('f-label').value.trim()||'FD';
+  const principal=parseFloat(document.getElementById('f-principal').value);
+  const rate=parseFloat(document.getElementById('f-rate').value);
+  const start=document.getElementById('f-start').value;
+  const matmonth=document.getElementById('f-matmonth').value;
+  if(!principal||!rate||!start||!matmonth){alert('Please fill all fields.');return;}
+  const [y,m]=matmonth.split('-').map(Number);
+  const end=`${y}-${String(m).padStart(2,'0')}-01`;
+  if(new Date(end)<=new Date(start)){alert('Maturity month must be after start date.');return;}
+  fds.push({id:Date.now(),label,principal,rate,start,end});
+  ['f-label','f-principal','f-rate','f-start','f-matmonth'].forEach(i=>document.getElementById(i).value='');
+  save();render();
+}
+
+function deleteFD(id){fds=fds.filter(f=>f.id!==id);save();render();}
+
+// Build month → FDs map for next 12 months starting this month
+function buildMonthMap(){
+  const now=new Date();
+  const months=[];
+  for(let i=0;i<12;i++){
+    const d=new Date(now.getFullYear(),now.getMonth()+i,1);
+    months.push({year:d.getFullYear(),month:d.getMonth(),key:`${d.getFullYear()}-${d.getMonth()}`});
+  }
+  const map={};
+  fds.forEach(f=>{
+    const e=new Date(f.end);
+    // only if matures on 1st
+    const day=e.getDate();
+    const k=`${e.getFullYear()}-${e.getMonth()}`;
+    if(!map[k])map[k]=[];
+    map[k].push(f);
+  });
+  return{months,map};
+}
+
+function render(){
+  const{months,map}=buildMonthMap();
+  renderMetrics(months,map);
+  renderCalendar(months,map);
+  renderFDs();
+  renderGaps(months,map);
+  renderTimeline();
+}
+
+function renderMetrics(months,map){
+  const totalP=fds.reduce((a,f)=>a+f.principal,0);
+  const totalI=fds.reduce((a,f)=>a+calcI(f.principal,f.rate,f.start,f.end),0);
+  const covered=months.filter(m=>map[m.key]&&map[m.key].length>0).length;
+  const gaps=12-covered;
+  document.getElementById('m-inv').textContent=fmt(totalP);
+  document.getElementById('m-int').textContent=fmt(totalI);
+  document.getElementById('m-int-sub').textContent=fmt(totalP+totalI)+' total';
+  document.getElementById('m-cov').textContent=covered+'/12';
+  document.getElementById('m-cov-sub').textContent=gaps?gaps+' month'+(gaps>1?'s':'')+' missing':'All months covered ✓';
+  document.getElementById('m-cov-sub').style.color=gaps?'#A32D2D':'#0F6E56';
+  const now=new Date();
+  const upcoming=fds.filter(f=>new Date(f.end)>now).sort((a,b)=>new Date(a.end)-new Date(b.end));
+  if(upcoming.length){
+    const nxt=upcoming[0];
+    const ddays=Math.round((new Date(nxt.end)-now)/86400000);
+    document.getElementById('m-next').textContent=fmtD(nxt.end);
+    document.getElementById('m-next-sub').textContent=`${nxt.label} · ${ddays}d away · ${fmt(nxt.principal+calcI(nxt.principal,nxt.rate,nxt.start,nxt.end))}`;
+  }else{
+    document.getElementById('m-next').textContent='—';
+    document.getElementById('m-next-sub').textContent='No upcoming FDs';
+  }
+}
+
+function renderCalendar(months,map){
+  const grid=document.getElementById('cal-grid');
+  grid.innerHTML=months.map(({year,month,key})=>{
+    const fdsInMonth=map[key]||[];
+    const isPast=new Date(year,month,1)<new Date(new Date().getFullYear(),new Date().getMonth(),1);
+    const isCurrent=year===new Date().getFullYear()&&month===new Date().getMonth();
+    let cls='cal-cell';
+    if(fdsInMonth.length===0)cls+=' gap';
+    else if(fdsInMonth.length===1)cls+=' covered';
+    else cls+=' multi';
+    if(isPast&&!isCurrent)cls+=' past';
+    const monthName=new Date(year,month,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+    const totalPayout=fdsInMonth.reduce((a,f)=>a+f.principal+calcI(f.principal,f.rate,f.start,f.end),0);
+    const tags=fdsInMonth.map((f,i)=>`<span class="cal-fd-tag ${fdsInMonth.length>1?'multi-tag':'covered-tag'}">${f.label}</span>`).join('');
+    const gapHint=fdsInMonth.length===0?`<div class="cal-gap-hint"><i class="ti ti-alert-circle" style="font-size:12px;vertical-align:-1px" aria-hidden="true"></i> No FD maturing — gap!</div>`:'';
+    const amtHtml=fdsInMonth.length?`<div class="cal-amount">${fmt(totalPayout)}</div>`:`<div class="cal-amount">₹0</div>`;
+    const nowBadge=isCurrent?`<span style="font-size:10px;padding:2px 6px;border-radius:100px;background:var(--color-background-info);color:var(--color-text-info);margin-left:6px">this month</span>`:'';
+    return`<div class="${cls}">
+      <div class="cal-month">${monthName}${nowBadge}</div>
+      ${tags}
+      ${amtHtml}
+      ${gapHint}
+    </div>`;
+  }).join('');
+}
+
+function renderFDs(){
+  const body=document.getElementById('fd-body');
+  if(!fds.length){body.innerHTML='<tr><td colspan="11" class="empty">No FDs yet.</td></tr>';return;}
+  const sorted=[...fds].sort((a,b)=>new Date(a.end)-new Date(b.end));
+  body.innerHTML=sorted.map((f,i)=>{
+    const interest=calcI(f.principal,f.rate,f.start,f.end);
+    const payout=f.principal+interest;
+    const st=status(f.start,f.end);
+    const prog=progress(f.start,f.end);
+    const badgeCls=st==='active'?'badge-active':st==='matured'?'badge-matured':'badge-upcoming';
+    const c=colors[i%colors.length];
+    const d=new Date(f.end).getDate();
+    const on1st=d===1?`<span style="font-size:10px;padding:2px 6px;border-radius:100px;background:#E1F5EE;color:#0F6E56;margin-left:5px">1st ✓</span>`:`<span style="font-size:10px;padding:2px 6px;border-radius:100px;background:#FAEEDA;color:#854F0B;margin-left:5px">${d}th</span>`;
+    return`<tr>
+      <td><span style="font-weight:500">${f.label}</span></td>
+      <td>${fmt(f.principal)}</td>
+      <td>${f.rate}%</td>
+      <td>${fmtD(f.start)}</td>
+      <td>${fmtD(f.end)}${on1st}</td>
+      <td style="color:var(--color-text-secondary)">${dur(f.start,f.end)}</td>
+      <td style="color:#0F6E56">${fmt(interest)}</td>
+      <td style="font-weight:500">${fmt(payout)}</td>
+      <td><span class="badge ${badgeCls}">${st.charAt(0).toUpperCase()+st.slice(1)}</span></td>
+      <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar"><div class="progress-fill" style="width:${prog}%;background:${c}"></div></div><span style="font-size:11px;color:var(--color-text-secondary)">${prog}%</span></div></td>
+      <td><button class="btn-del" onclick="deleteFD(${f.id})" aria-label="Delete"><i class="ti ti-trash" style="font-size:15px" aria-hidden="true"></i></button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderGaps(months,map){
+  const list=document.getElementById('gaps-list');
+  const gaps=months.filter(({key})=>!map[key]||map[key].length===0);
+  if(!gaps.length){
+    list.innerHTML=`<div style="text-align:center;padding:2.5rem;color:#0F6E56;font-size:14px"><i class="ti ti-circle-check" style="font-size:24px;display:block;margin-bottom:.5rem" aria-hidden="true"></i>All 12 months are covered! Your ladder is complete.</div>`;
+    return;
+  }
+  list.innerHTML=gaps.map(({year,month,key})=>{
+    const monthName=new Date(year,month,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+    const target1st=`${year}-${String(month+1).padStart(2,'0')}-01`;
+    return`<div class="suggest-card gap-card">
+      <div class="sug-left">
+        <div class="sug-month"><i class="ti ti-alert-circle" style="font-size:14px;vertical-align:-2px;margin-right:4px" aria-hidden="true"></i>${monthName}</div>
+        <div class="sug-detail">No FD matures on 1 ${new Date(year,month,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'})}.</div>
+        <div class="sug-rec">Open an FD that starts today and matures on <strong>1 ${new Date(year,month,1).toLocaleDateString('en-IN',{month:'long'})}</strong>. Duration: ${dur(new Date().toISOString().slice(0,10),target1st)}. Rate tip: ladder FDs of 3–12 months to stagger rungs.</div>
+      </div>
+      <button class="btn-fill" onclick="openFillModal('${year}','${month}','${monthName}')"><i class="ti ti-plus" style="font-size:13px;vertical-align:-1px" aria-hidden="true"></i> Fill gap</button>
+    </div>`;
+  }).join('');
+}
+
+function openFillModal(year,month,monthName){
+  pendingGapMonth={year:parseInt(year),month:parseInt(month)};
+  document.getElementById('modal-title').textContent='Fill gap — '+monthName;
+  document.getElementById('m-label').value=monthName+' FD';
+  document.getElementById('m-principal').value='';
+  document.getElementById('m-rate').value='7.5';
+  document.getElementById('m-start').valueAsDate=new Date();
+  document.getElementById('m-summary').textContent='Maturity date will be set to 1 '+monthName+' automatically.';
+  document.getElementById('modal-overlay').style.display='flex';
+  document.getElementById('m-principal').focus();
+}
+
+function closeModal(e){
+  if(!e||e.target===document.getElementById('modal-overlay'))
+    document.getElementById('modal-overlay').style.display='none';
+}
+
+function confirmFill(){
+  if(!pendingGapMonth)return;
+  const label=document.getElementById('m-label').value.trim()||'FD';
+  const principal=parseFloat(document.getElementById('m-principal').value);
+  const rate=parseFloat(document.getElementById('m-rate').value);
+  const start=document.getElementById('m-start').value;
+  if(!principal||!rate||!start){alert('Please fill all fields.');return;}
+  const{year,month}=pendingGapMonth;
+  const end=`${year}-${String(month+1).padStart(2,'0')}-01`;
+  if(new Date(end)<=new Date(start)){alert('Maturity date must be after start date.');return;}
+  fds.push({id:Date.now(),label,principal,rate,start,end});
+  document.getElementById('modal-overlay').style.display='none';
+  save();render();
+}
+
+function renderTimeline(){
+  if(!fds.length){
+    document.getElementById('tl-content').innerHTML='<div class="empty">No FDs to display.</div>';
+    document.getElementById('tl-header').innerHTML='';
+    return;
+  }
+  const sorted=[...fds].sort((a,b)=>new Date(a.end)-new Date(b.end));
+  const minD=Math.min(...sorted.map(f=>new Date(f.start).getTime()));
+  const maxD=Math.max(...sorted.map(f=>new Date(f.end).getTime()));
+  const span=maxD-minD||86400000;
+  const now=Date.now();
+  const nowPct=Math.min(100,Math.max(0,((now-minD)/span)*100));
+  document.getElementById('tl-header').innerHTML=`<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--color-text-secondary);margin-bottom:6px"><span>${fmtD(minD)}</span><span style="color:#E24B4A">▲ Today</span><span>${fmtD(maxD)}</span></div><div style="height:1.5px;background:var(--color-border-tertiary);border-radius:1px;position:relative;margin-bottom:8px"><div style="position:absolute;top:-4px;left:${nowPct}%;width:1.5px;height:10px;background:#E24B4A;border-radius:1px"></div></div>`;
+  document.getElementById('tl-content').innerHTML=sorted.map((f,i)=>{
+    const s=((new Date(f.start)-minD)/span)*100;
+    const w=((new Date(f.end)-new Date(f.start))/span)*100;
+    const payout=f.principal+calcI(f.principal,f.rate,f.start,f.end);
+    const c=colors[i%colors.length];
+    return`<div class="tl-row">
+      <div class="tl-label">${f.label}</div>
+      <div class="tl-bar-wrap">
+        <div class="tl-bar" style="left:${s}%;width:${Math.max(w,.8)}%;background:${c}" title="${f.label}: ${fmtD(f.start)} → ${fmtD(f.end)} | ${fmt(payout)}"></div>
+      </div>
+      <div class="tl-val">${fmt(payout)}</div>
+    </div>`;
+  }).join('');
+}
+
+// init
+document.getElementById('f-start').valueAsDate=new Date();
+load();
+</script>
